@@ -126,8 +126,10 @@ with left:
             with st.spinner("Indexing your CV..."):
                 text = extract_pdf_text(uploaded)
                 retriever = build_retriever_from_text(text)
-                set_retriever(retriever)
                 st.session_state["cv_filename"] = uploaded.name
+                st.session_state["cv_retriever"] = retriever
+        # Always restore the retriever on every rerun (Streamlit reruns clear module state)
+        set_retriever(st.session_state["cv_retriever"])
         st.success(f"CV indexed: {uploaded.name}")
     else:
         set_retriever(get_default_retriever())
@@ -208,7 +210,7 @@ with right:
 
         # Score
         sc = parsed["score"]
-        score_label = f"{sc:.0f} / 10" if sc is not None else "—"
+        score_label = f"{sc * 10:.0f}%" if sc is not None else "—"
         st.markdown(
             f'<div class="score-badge {score_class(sc)}">{score_label}</div>',
             unsafe_allow_html=True,
