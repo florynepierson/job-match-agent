@@ -7,7 +7,7 @@ from pathlib import Path
 from langchain_community.document_loaders import TextLoader
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 from langchain_chroma import Chroma
-from langchain_anthropic import AnthropicEmbeddings
+from langchain_huggingface import HuggingFaceEmbeddings
 
 
 CV_PATH = Path(__file__).parent.parent / "data" / "cv.txt"
@@ -16,7 +16,7 @@ CHROMA_DIR = Path(__file__).parent.parent / ".chroma"
 
 def build_retriever(force_rebuild: bool = False):
     """Build or load the Chroma vector store from the CV."""
-    embeddings = AnthropicEmbeddings(model="voyage-3")
+    embeddings = HuggingFaceEmbeddings(model_name="all-MiniLM-L6-v2")
 
     if CHROMA_DIR.exists() and not force_rebuild:
         store = Chroma(
