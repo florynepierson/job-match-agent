@@ -6,9 +6,10 @@ exposes a retriever for the agent to call.
 from pathlib import Path
 from langchain_community.document_loaders import TextLoader
 from langchain_core.documents import Document
+from langchain_core.embeddings import Embeddings
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 from langchain_chroma import Chroma
-from langchain_huggingface import HuggingFaceEmbeddings
+from chromadb.utils.embedding_functions import DefaultEmbeddingFunction
 
 
 CV_PATH = Path(__file__).parent.parent / "data" / "cv.txt"
@@ -17,8 +18,21 @@ CHROMA_DIR = Path(__file__).parent.parent / ".chroma"
 _splitter = RecursiveCharacterTextSplitter(chunk_size=500, chunk_overlap=50)
 
 
+class _ChromaDefaultEmbeddings(Embeddings):
+    """Thin LangChain wrapper around chromadb's built-in ONNX embeddings."""
+
+    def __init__(self):
+        self._fn = DefaultEmbeddingFunction()
+
+    def embed_documents(self, texts):
+        return self._fn(texts)
+
+    def embed_query(self, text):
+        return self._fn([text])[0]
+
+
 def _get_embeddings():
-    return HuggingFaceEmbeddings(model_name="all-MiniLM-L6-v2")
+    return _ChromaDefaultEmbeddings()
 
 
 def build_retriever(force_rebuild: bool = False):
