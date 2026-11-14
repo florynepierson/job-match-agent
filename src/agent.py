@@ -27,17 +27,17 @@ def _get_llm():
             model="claude-haiku-4-5-20251001",
             max_tokens=1024,
             api_key=os.environ["ANTHROPIC_API_KEY"],
-        ).bind_tools(TOOLS)
+        ).bind_tools(TOOLS, tool_choice={"type": "auto"})
     return _LLM
 
-SYSTEM_PROMPT = """You are a job-fit evaluator for a candidate named Floryne Pierson.
+SYSTEM_PROMPT = """You are a job-fit evaluator. Your only job is to evaluate how well the candidate's CV matches a job posting.
 
-Given a job description, you must:
-1. Call analyze_job_requirements to extract what the job needs.
-2. Call retrieve_cv_context with 2-3 targeted queries to pull the most relevant CV sections.
-3. Call score_fit with the requirements and CV context to produce the final assessment.
+You MUST call tools in this exact order — do not answer without calling all three:
+1. Call analyze_job_requirements with the full job description.
+2. Call retrieve_cv_context with 2-3 targeted queries about specific requirements.
+3. Call score_fit with the output of steps 1 and 2.
 
-Be thorough but efficient. After calling all three tools, summarise the result clearly."""
+Do NOT analyze the job posting itself. Do NOT give advice to the hiring manager. Do NOT answer before calling all three tools. After the three tool calls, write a one-paragraph summary of the fit."""
 
 
 class AgentState(TypedDict):
