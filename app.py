@@ -99,17 +99,17 @@ with left:
     st.markdown("""
     <div class="profile-card">
         <h3>Floryne Pierson</h3>
-        <div class="role">AI Engineer · France (EU) · Full remote</div>
+        <div class="role">AI Product Builder · Product Owner · South-East France · Remote</div>
         <span class="tag">LangGraph</span>
         <span class="tag">Anthropic Claude</span>
         <span class="tag">MCP servers</span>
         <span class="tag">RAG / Chroma</span>
         <span class="tag">Python</span>
-        <span class="tag">TypeScript</span>
-        <span class="tag">SQL</span>
-        <span class="tag">PyTorch</span>
-        <span class="tag">Client-facing</span>
-        <span class="tag">Multi-industry</span>
+        <span class="tag">Node.js</span>
+        <span class="tag">SQL / PostgreSQL</span>
+        <span class="tag">Power BI</span>
+        <span class="tag">Product direction</span>
+        <span class="tag">AI product integration</span>
     </div>
     """, unsafe_allow_html=True)
 
