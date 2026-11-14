@@ -188,7 +188,9 @@ with right:
             try:
                 raw = evaluate_job(job_description)
             except Exception as e:
-                st.error(f"Error: {e}")
+                import traceback
+                st.error(f"Error ({type(e).__name__}): {e}")
+                st.code(traceback.format_exc())
                 st.stop()
 
         parsed = parse_result(raw)
