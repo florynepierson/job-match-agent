@@ -16,7 +16,19 @@ from langgraph.prebuilt import ToolNode
 from .tools import analyze_job_requirements, retrieve_cv_context, score_fit
 
 TOOLS = [analyze_job_requirements, retrieve_cv_context, score_fit]
-LLM = ChatAnthropic(model="claude-haiku-4-5-20251001", max_tokens=1024).bind_tools(TOOLS)
+_LLM = None
+
+
+def _get_llm():
+    global _LLM
+    if _LLM is None:
+        import os
+        _LLM = ChatAnthropic(
+            model="claude-haiku-4-5-20251001",
+            max_tokens=1024,
+            api_key=os.environ["ANTHROPIC_API_KEY"],
+        ).bind_tools(TOOLS)
+    return _LLM
 
 SYSTEM_PROMPT = """You are a job-fit evaluator for a candidate named Floryne Pierson.
 
@@ -38,7 +50,7 @@ def call_llm(state: AgentState) -> AgentState:
     if not any(isinstance(m, AIMessage) for m in messages):
         from langchain_core.messages import SystemMessage
         messages = [SystemMessage(content=SYSTEM_PROMPT)] + messages
-    response = LLM.invoke(messages)
+    response = _get_llm().invoke(messages)
     return {"messages": [response]}
 
 

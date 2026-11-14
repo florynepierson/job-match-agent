@@ -11,13 +11,15 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
-# Streamlit Cloud stores secrets in st.secrets, not in os.environ automatically.
-# Inject the key before importing any module that reads it at module level.
+# Streamlit Cloud stores secrets in st.secrets — inject into os.environ so the
+# Anthropic SDK picks it up regardless of how it reads the key.
 if not os.environ.get("ANTHROPIC_API_KEY"):
-    try:
-        os.environ["ANTHROPIC_API_KEY"] = st.secrets["ANTHROPIC_API_KEY"]
-    except Exception:
-        pass
+    key = st.secrets.get("ANTHROPIC_API_KEY", "")
+    if key:
+        os.environ["ANTHROPIC_API_KEY"] = key
+    else:
+        st.error("ANTHROPIC_API_KEY missing. Add it in App Settings > Secrets.")
+        st.stop()
 
 from src.agent import evaluate_job
 from src.rag import build_retriever, build_retriever_from_text
