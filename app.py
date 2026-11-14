@@ -4,11 +4,20 @@ Run with: streamlit run app.py
 """
 
 import io
+import os
 import re
 import streamlit as st
 from dotenv import load_dotenv
 
 load_dotenv()
+
+# Streamlit Cloud stores secrets in st.secrets, not in os.environ automatically.
+# Inject the key before importing any module that reads it at module level.
+if not os.environ.get("ANTHROPIC_API_KEY"):
+    try:
+        os.environ["ANTHROPIC_API_KEY"] = st.secrets["ANTHROPIC_API_KEY"]
+    except Exception:
+        pass
 
 from src.agent import evaluate_job
 from src.rag import build_retriever, build_retriever_from_text
