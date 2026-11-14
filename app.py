@@ -18,7 +18,7 @@ if not os.environ.get("ANTHROPIC_API_KEY"):
     if key:
         os.environ["ANTHROPIC_API_KEY"] = key
     else:
-        st.error("ANTHROPIC_API_KEY missing. Add it in App Settings > Secrets.")
+        st.error(f"ANTHROPIC_API_KEY missing. Keys found in secrets: {list(st.secrets.keys())}")
         st.stop()
 
 from src.agent import evaluate_job
