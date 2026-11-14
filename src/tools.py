@@ -12,6 +12,12 @@ from .rag import build_retriever
 _retriever = None
 
 
+def set_retriever(retriever):
+    """Override the module-level retriever (called from app.py after PDF upload)."""
+    global _retriever
+    _retriever = retriever
+
+
 def _get_retriever():
     global _retriever
     if _retriever is None:

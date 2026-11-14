@@ -3,6 +3,7 @@ Streamlit UI for the job-match agent.
 Run with: streamlit run app.py
 """
 
+import io
 import re
 import streamlit as st
 from dotenv import load_dotenv
@@ -10,7 +11,8 @@ from dotenv import load_dotenv
 load_dotenv()
 
 from src.agent import evaluate_job
-from src.rag import build_retriever
+from src.rag import build_retriever, build_retriever_from_text
+from src.tools import set_retriever
 
 st.set_page_config(page_title="Job Fit Evaluator", page_icon="🎯", layout="wide")
 
@@ -79,45 +81,52 @@ html, body, [class*="css"] { font-family: 'Inter', sans-serif; }
 """, unsafe_allow_html=True)
 
 # ---------------------------------------------------------------------------
-# RAG warm-up
+# Default retriever (cached globally, used when no PDF uploaded)
 # ---------------------------------------------------------------------------
 
-@st.cache_resource(show_spinner="Indexing CV...")
-def get_retriever():
+@st.cache_resource(show_spinner="Indexing default CV...")
+def get_default_retriever():
     return build_retriever()
 
-get_retriever()
+
+def extract_pdf_text(uploaded_file) -> str:
+    from pypdf import PdfReader
+    reader = PdfReader(io.BytesIO(uploaded_file.read()))
+    return "\n".join(page.extract_text() or "" for page in reader.pages)
+
 
 # ---------------------------------------------------------------------------
-# Layout: left column = profile + input / right column = results
+# Layout: left column = CV + input / right column = results
 # ---------------------------------------------------------------------------
 
 left, right = st.columns([1, 1], gap="large")
 
 with left:
-    # Profile card
-    st.markdown("""
-    <div class="profile-card">
-        <h3>Floryne Pierson</h3>
-        <div class="role">AI Product Builder · Product Owner · South-East France · Remote</div>
-        <span class="tag">LangGraph</span>
-        <span class="tag">Anthropic Claude</span>
-        <span class="tag">MCP servers</span>
-        <span class="tag">RAG / Chroma</span>
-        <span class="tag">Python</span>
-        <span class="tag">Node.js</span>
-        <span class="tag">SQL / PostgreSQL</span>
-        <span class="tag">Power BI</span>
-        <span class="tag">Product direction</span>
-        <span class="tag">AI product integration</span>
-    </div>
-    """, unsafe_allow_html=True)
+    st.markdown("#### Your CV")
+    uploaded = st.file_uploader(
+        "Upload your CV (PDF)",
+        type=["pdf"],
+        label_visibility="collapsed",
+        help="Upload your CV as a PDF — the agent will retrieve relevant sections when evaluating a job.",
+    )
 
-    st.markdown("#### Paste a job description")
+    if uploaded:
+        if uploaded.name != st.session_state.get("cv_filename"):
+            with st.spinner("Indexing your CV..."):
+                text = extract_pdf_text(uploaded)
+                retriever = build_retriever_from_text(text)
+                set_retriever(retriever)
+                st.session_state["cv_filename"] = uploaded.name
+        st.success(f"CV indexed: {uploaded.name}")
+    else:
+        set_retriever(get_default_retriever())
+        st.caption("No CV uploaded — using the built-in demo CV.")
+
+    st.markdown("#### Job description")
     job_description = st.text_area(
         label="job_description",
         label_visibility="collapsed",
-        height=320,
+        height=260,
         placeholder="Paste the full job posting here...",
     )
     run = st.button("Evaluate fit →", type="primary", disabled=not job_description.strip(), use_container_width=True)

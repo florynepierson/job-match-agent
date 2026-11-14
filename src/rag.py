@@ -5,6 +5,7 @@ exposes a retriever for the agent to call.
 
 from pathlib import Path
 from langchain_community.document_loaders import TextLoader
+from langchain_core.documents import Document
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 from langchain_chroma import Chroma
 from langchain_huggingface import HuggingFaceEmbeddings
@@ -13,10 +14,16 @@ from langchain_huggingface import HuggingFaceEmbeddings
 CV_PATH = Path(__file__).parent.parent / "data" / "cv.txt"
 CHROMA_DIR = Path(__file__).parent.parent / ".chroma"
 
+_splitter = RecursiveCharacterTextSplitter(chunk_size=500, chunk_overlap=50)
+
+
+def _get_embeddings():
+    return HuggingFaceEmbeddings(model_name="all-MiniLM-L6-v2")
+
 
 def build_retriever(force_rebuild: bool = False):
-    """Build or load the Chroma vector store from the CV."""
-    embeddings = HuggingFaceEmbeddings(model_name="all-MiniLM-L6-v2")
+    """Build or load the Chroma vector store from the default cv.txt."""
+    embeddings = _get_embeddings()
 
     if CHROMA_DIR.exists() and not force_rebuild:
         store = Chroma(
@@ -29,9 +36,7 @@ def build_retriever(force_rebuild: bool = False):
 
         loader = TextLoader(str(CV_PATH))
         docs = loader.load()
-
-        splitter = RecursiveCharacterTextSplitter(chunk_size=500, chunk_overlap=50)
-        chunks = splitter.split_documents(docs)
+        chunks = _splitter.split_documents(docs)
 
         store = Chroma.from_documents(
             documents=chunks,
@@ -39,4 +44,13 @@ def build_retriever(force_rebuild: bool = False):
             persist_directory=str(CHROMA_DIR),
         )
 
+    return store.as_retriever(search_kwargs={"k": 5})
+
+
+def build_retriever_from_text(text: str):
+    """Build an in-memory Chroma retriever from raw CV text (for uploaded PDFs)."""
+    embeddings = _get_embeddings()
+    docs = [Document(page_content=text)]
+    chunks = _splitter.split_documents(docs)
+    store = Chroma.from_documents(documents=chunks, embedding=embeddings)
     return store.as_retriever(search_kwargs={"k": 5})
